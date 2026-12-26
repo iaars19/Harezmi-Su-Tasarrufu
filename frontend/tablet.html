@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Harezmi Su Tasarrufu - Tablet</title>
+    <style>
+        /* MOTO MOTO TABLET ESTETİĞİ */
+        body {
+            background-color: #050a14;
+            color: white;
+            font-family: 'Arial Black', sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            color: #38bdf8;
+            text-shadow: 0 0 20px rgba(56, 189, 248, 0.5);
+        }
+
+        /* TOMBİK GİRİŞ BUTONU */
+        .login-btn {
+            background: linear-gradient(45deg, #00d4ff, #0055ff);
+            color: white;
+            border: none;
+            padding: 25px 50px;
+            font-size: 1.5rem;
+            font-weight: 900;
+            border-radius: 100px; /* Tam oval */
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0, 85, 255, 0.4);
+            transition: transform 0.2s;
+            margin-top: 20px;
+        }
+        .login-btn:active { transform: scale(0.95); }
+
+        #list {
+            margin-top: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        /* TOMBİK DOSYA KARTLARI */
+        .file-card {
+            background: #1e293b;
+            width: 90%;
+            max-width: 600px;
+            padding: 20px 30px;
+            border-radius: 50px; /* Oval ve tombik */
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 3px solid #334155;
+        }
+
+        .file-info {
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .file-name { font-size: 1.1rem; color: #f8fafc; }
+        .file-size { font-size: 0.9rem; color: #94a3b8; }
+
+        /* SİL (ÇÖPE AT) BUTONU */
+        .del-btn {
+            background: #e11d48;
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 30px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(225, 29, 72, 0.3);
+        }
+        .del-btn:hover { background: #fb7185; }
+    </style>
+</head>
+<body>
+
+    <h1>💧 HAREZMİ SU TASARRUFU</h1>
+    <p>Dijital atıklarını temizle, suyunu kurtar!</p>
+    
+    <button class="login-btn" onclick="login()">DRIVE'I TARA & GİRİŞ YAP</button>
+
+    <div id="list"></div>
+
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script>
+        let accessToken;
+
+        function login() {
+            const client = google.accounts.oauth2.initTokenClient({
+                client_id: '249160976775-l3sgs92364a06glrsrnqsks40nalvgbs.apps.googleusercontent.com',
+                // Tam yetki: Listeleme ve Çöp Kutusuna Atma (403 çözümü)
+                scope: 'https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile',
+                prompt: 'consent', // Her seferinde izinleri sorsun ki kullanıcı "silme" iznini işaretleyebilsin
+                callback: (res) => {
+                    if (res.access_token) {
+                        accessToken = res.access_token;
+                        loadFiles();
+                    }
+                }
+            });
+            client.requestAccessToken();
+        }
+
+        function loadFiles() {
+            const listDiv = document.getElementById('list');
+            listDiv.innerHTML = '<p>Dosyalar taranıyor...</p>';
+
+            fetch('/api/drive-files', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ access_token: accessToken })
+            })
+            .then(r => r.json())
+            .then(files => {
+                listDiv.innerHTML = '<h2>Silmek İstediğin Dosyayı Seç:</h2>';
+                if (files.length === 0) {
+                    listDiv.innerHTML += '<p>Hiç büyük dosya bulunamadı!</p>';
+                    return;
+                }
+
+                files.forEach(f => {
+                    listDiv.innerHTML += `
+                        <div class="file-card">
+                            <div class="file-info">
+                                <span class="file-name">${f.name}</span>
+                                <span class="file-size">${f.size}</span>
+                            </div>
+                            <button class="del-btn" onclick="trashFile('${f.id}', ${f.water})">
+                                ÇÖPE AT (-${f.water.toFixed(4)}L)
+                            </button>
+                        </div>
+                    `;
+                });
+            });
+        }
+
+        function trashFile(id, water) {
+            if(!confirm("Bu dosyayı çöp kutusuna göndermek ve su tasarrufu yapmak istediğine emin misin?")) return;
+
+            fetch('/api/delete-file', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    access_token: accessToken,
+                    file_id: id,
+                    water: water
+                })
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (res.status === "success") {
+                    alert("Harika! Dosya çöpe atıldı ve puanın kaydedildi.");
+                    loadFiles(); // Listeyi tazele
+                } else {
+                    alert("HATA: " + res.message);
+                }
+            });
+        }
+    </script>
+</body>
+</html>

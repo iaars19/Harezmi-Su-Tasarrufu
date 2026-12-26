@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Liderlik Tablosu</title>
+    <style>
+        /* MOTO MOTO ESTETİĞİ: KARANLIK, İRİ VE AHENKLİ */
+        body {
+            background-color: #050a14;
+            color: white;
+            font-family: 'Arial Black', sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        h1 {
+            font-size: 4.5rem;
+            text-shadow: 0 0 40px #38bdf8;
+            margin-top: 40px;
+            margin-bottom: 50px;
+            letter-spacing: 4px;
+        }
+
+        #leaderboard {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+            padding-bottom: 50px;
+        }
+
+        /* TOMBİK VE TAM OVAL KARTLAR */
+        .card {
+            background: #1e293b;
+            width: 85%;
+            max-width: 900px;
+            padding: 40px 60px;
+            border-radius: 200px; /* Ekstra tombik ve oval */
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 6px solid #334155;
+            transition: all 0.5s ease;
+            position: relative;
+        }
+
+        /* 1. KRAL TACI (ALTIN/ELMAS KARIŞIMI) */
+        .rank-0 { 
+            background: linear-gradient(90deg, #ffd700, #fff5b1, #ffd700);
+            transform: scale(1.18); 
+            border: 12px solid #ffffff;
+            box-shadow: 0 0 80px #ffd700, inset 0 0 30px #fff;
+            animation: ahenk 2s infinite alternate;
+        }
+        .rank-0 .name, .rank-0 .score { color: #000 !important; font-size: 3rem; }
+
+        /* 2. ELMAS (YAKUT KIRMIZISI ÜSTÜNE) */
+        .rank-1 { 
+            background: linear-gradient(90deg, #e11d48, #fb7185, #e11d48);
+            transform: scale(1.12);
+            border: 8px solid #ffe4e6;
+            box-shadow: 0 0 50px #e11d48;
+        }
+        .rank-1 .name, .rank-1 .score { color: #fff !important; font-size: 2.6rem; }
+
+        /* 3. ZÜMRÜT */
+        .rank-2 { 
+            background: linear-gradient(90deg, #10b981, #6ee7b7, #10b981);
+            transform: scale(1.06);
+            border: 8px solid #ecfdf5;
+            box-shadow: 0 0 40px #10b981;
+        }
+        .rank-2 .name, .rank-2 .score { color: #fff !important; font-size: 2.3rem; }
+
+        .name { font-weight: 900; }
+        .score { font-weight: 900; font-family: 'Courier New', Courier, monospace; }
+
+        /* DİĞERLERİ (TOMBİK AMA SÖNÜK) */
+        .other {
+            opacity: 0.6;
+            border-style: dotted;
+            padding: 25px 50px;
+            font-size: 1.5rem;
+        }
+
+        /* AHENKLİ PARLAMA */
+        @keyframes ahenk {
+            from { filter: brightness(1) contrast(1.1); }
+            to { filter: brightness(1.3) contrast(1.3); transform: scale(1.2); }
+        }
+    </style>
+</head>
+<body>
+    <h1>LİDERLİK TABLOSU</h1>
+    <div id="leaderboard"></div>
+
+    <script>
+        function update() {
+            fetch('/api/leaderboard')
+            .then(r => r.json())
+            .then(data => {
+                const div = document.getElementById('leaderboard');
+                div.innerHTML = '';
+                
+                data.forEach((u, i) => {
+                    const waterVal = (parseFloat(u.water) || 0).toFixed(4);
+                    let rankClass = i < 3 ? `rank-${i}` : 'other';
+                    
+                    // İstediğin o ikonlar
+                    let emoji = "";
+                    if(i === 0) emoji = "👑 "; // 1. Kral Tacı
+                    if(i === 1) emoji = "💎 "; // 2. Elmas
+                    if(i === 2) emoji = "🏅 "; // 3. Madalya (Zümrüt havası)
+
+                    div.innerHTML += `
+                        <div class="card ${rankClass}">
+                            <span class="name">${emoji}#${i + 1} ${u.name.toUpperCase()}</span>
+                            <span class="score">${waterVal} L</span>
+                        </div>
+                    `;
+                });
+            });
+        }
+        // 3 saniyede bir o ahenkli geçişi yap
+        setInterval(update, 3000);
+        update();
+    </script>
+</body>
+</html>
